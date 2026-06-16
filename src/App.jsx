@@ -12,6 +12,7 @@ export default function App() {
     food: null,
     activity: null
   });
+  const [isSending, setIsSending] = useState(false);
 
   const nextStep = () => setStep((s) => s + 1);
   const prevStep = () => setStep((s) => s - 1);
@@ -49,6 +50,41 @@ export default function App() {
 
   const handleNoClick = () => {
     setNoCount(noCount + 1);
+  };
+
+  const sendEmailAndFinish = async () => {
+    setIsSending(true);
+    
+    // Ánh xạ id sang tên hiển thị
+    const foodName = { jollibee: 'Jollibee', comtam: 'Cơm Tấm', launuong: 'Lẩu Nướng', pizza: 'Pizza' }[formData.food];
+    const activityName = { xemphim: 'Xem Phim', karaoke: 'Karaoke', didao: 'Đi dạo' }[formData.activity];
+
+    try {
+      // Thay YOUR_ACCESS_KEY bằng khóa bạn lấy từ web3forms
+      const accessKey = "a3c7e9cc-6888-4665-a99e-75c4b821dc07"; 
+      
+      // Nếu chưa điền key thì bỏ qua việc gửi email để không lỗi app
+      if (accessKey !== "YOUR_ACCESS_KEY") {
+        await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            access_key: accessKey,
+            subject: "🎉 Tin chuẩn chưa anh! Bạn có một cuộc hẹn mới!",
+            message: `Ting ting! Đối tác đã chốt kèo hẹn hò với bạn:\n\n📅 Ngày: ${formData.date}\n⏰ Giờ: ${formData.time}\n🍽️ Món ăn: ${foodName}\n🎈 Hoạt động: ${activityName}\n\nChuẩn bị đồ đẹp đi chơi thôi!`,
+          }),
+        });
+      }
+    } catch (error) {
+      console.error("Lỗi khi gửi email:", error);
+    } finally {
+      setIsSending(false);
+      nextStep();
+      fireConfetti();
+    }
   };
 
   const getNoButtonText = () => {
@@ -243,14 +279,11 @@ export default function App() {
           <button className="btn btn-secondary" onClick={prevStep}>Back</button>
           <button 
             className="btn btn-primary" 
-            onClick={() => {
-              nextStep();
-              fireConfetti();
-            }}
-            disabled={!formData.activity}
-            style={{ opacity: !formData.activity ? 0.5 : 1 }}
+            onClick={sendEmailAndFinish}
+            disabled={!formData.activity || isSending}
+            style={{ opacity: (!formData.activity || isSending) ? 0.5 : 1 }}
           >
-            Finish 🎉
+            {isSending ? 'Đang gửi... 💌' : 'Finish 🎉'}
           </button>
         </div>
       </motion.div>
